@@ -1,3 +1,4 @@
+# Alternative to integrated Discord reporting. Keep the integration option disabled when using this example.
 alias: Marketplace - Refresh Installed Repositories (Discord)
 description: >
   Refresh installed Marketplace repositories and send a compact summary to

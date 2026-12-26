@@ -1,7 +1,7 @@
 alias: Marketplace - Refresh Installed Repositories
 description: >
   Refresh every installed Marketplace repository directly through Core's
-  refresh mechanism. The local helper sends a notification only on failure.
+  refresh mechanism. Home Assistant persistent notifications are failure-only; optional Discord summaries are configured in the integration.
 triggers:
   - trigger: time
     at: "05:00:00"

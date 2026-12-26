@@ -11,6 +11,8 @@ from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_register_admin_service
 
+from .notifications import async_send_summary
+
 DOMAIN = "milonet_marketplace_refresh"
 SERVICE = "refresh"
 NOTICE = DOMAIN + "_failure"
@@ -91,6 +93,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             _LOGGER.info("Marketplace refresh: %s of %s refreshed, %s failures, %s skipped",
                          len(report["refreshed"]), report["installed"],
                          len(report["failed"]), len(report["skipped"]))
+            await async_send_summary(hass, entry.options, report)
             return report
 
     async_register_admin_service(

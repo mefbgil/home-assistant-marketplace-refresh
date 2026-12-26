@@ -9,5 +9,25 @@
     "abort": {
       "already_configured": "Marketplace Repository Refresh is already configured."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Discord summary notifications",
+        "description": "Optionally post a compact summary after each completed refresh. Use an existing Discord notify action and channel ID. Leave disabled if your automation already sends Discord messages.",
+        "data": {
+          "discord_enabled": "Enable Discord summaries",
+          "site_name": "Site name",
+          "notify_action": "Discord notification action",
+          "discord_channel_id": "Discord channel ID"
+        }
+      }
+    },
+    "error": {
+      "invalid_site": "Enter a site name of 1–80 characters.",
+      "invalid_action": "Enter a notify-domain action, such as notify.discord_chat.",
+      "missing_action": "This notification action is not registered in Home Assistant.",
+      "invalid_channel": "Enter a numeric Discord channel ID."
+    }
   }
 }
