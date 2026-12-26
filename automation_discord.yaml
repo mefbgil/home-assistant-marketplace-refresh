@@ -1,0 +1,32 @@
+alias: Marketplace - Refresh Installed Repositories (Discord)
+description: >
+  Refresh installed Marketplace repositories and send a compact summary to
+  an existing Home Assistant Discord notification action. No updates installed.
+triggers:
+  - trigger: time
+    at: "05:00:00"
+conditions: []
+variables:
+  site_name: "Home"
+  discord_channel_id: "REPLACE_WITH_DISCORD_CHANNEL_ID"
+actions:
+  - action: milonet_marketplace_refresh.refresh
+    response_variable: refresh_result
+    continue_on_error: true
+  - alias: Post Marketplace refresh summary to Discord
+    action: notify.discord_chat
+    data:
+      target: "{{ discord_channel_id }}"
+      message: >-
+        {% set r = refresh_result | default({}, true) -%}
+        {% set status = r.get('status', 'no_response') -%}
+        {% if status == 'already_running' -%}
+        ⏳ **{{ site_name }} · Marketplace** — Refresh already running
+        {%- elif r.get('installed') is not none -%}
+        {{ '✅' if status == 'ok' else '⚠️' }} **{{ site_name }} · Marketplace** — {{ r.get('refreshed', []) | count }}/{{ r.installed }} refreshed | {{ r.get('failed', []) | count }} failed | {{ r.get('skipped', []) | count }} skipped
+        {%- else -%}
+        ⚠️ **{{ site_name }} · Marketplace** — {{ status | replace('_', ' ') | capitalize }}; check HA trace
+        {%- endif -%}
+        {%- if r.get('failed') %}{{ '\n' }}Failed: {% for item in r.failed[:5] %}{{ item.repository | default('Unknown') | truncate(100, true) }}{{ ', ' if not loop.last else '' }}{% endfor %}{% if r.failed | count > 5 %} (+{{ (r.failed | count) - 5 }} more){% endif %}{%- endif %}
+mode: single
+max_exceeded: silent
