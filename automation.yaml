@@ -1,0 +1,13 @@
+alias: Marketplace - Refresh Installed Repositories
+description: >
+  Refresh every installed Marketplace repository directly through Core's
+  refresh mechanism. The local helper sends a notification only on failure.
+triggers:
+  - trigger: time
+    at: "05:00:00"
+conditions: []
+actions:
+  - action: milonet_marketplace_refresh.refresh
+    response_variable: refresh_result
+mode: single
+max_exceeded: silent

@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Marketplace Repository Refresh",
+        "description": "Register a local action that refreshes installed Marketplace repository metadata. This action never installs updates. No credentials are required. Add an automation to schedule it."
+      }
+    },
+    "abort": {
+      "already_configured": "Marketplace Repository Refresh is already configured."
+    }
+  }
+}

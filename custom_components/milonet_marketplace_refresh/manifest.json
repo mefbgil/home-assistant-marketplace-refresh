@@ -1,0 +1,18 @@
+{
+  "domain": "milonet_marketplace_refresh",
+  "name": "Marketplace Repository Refresh",
+  "version": "0.1.0",
+  "config_flow": true,
+  "single_config_entry": true,
+  "dependencies": [
+    "marketplace",
+    "persistent_notification"
+  ],
+  "documentation": "https://github.com/mefbgil/home-assistant-marketplace-refresh",
+  "issue_tracker": "https://github.com/mefbgil/home-assistant-marketplace-refresh/issues",
+  "codeowners": [
+    "@mefbgil"
+  ],
+  "integration_type": "service",
+  "iot_class": "local_polling"
+}
