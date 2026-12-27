@@ -2,8 +2,9 @@
 import logging
 import re
 
+from .const import DEFAULT_ACTION, discord_mode
+
 _LOGGER = logging.getLogger(__name__)
-DEFAULT_ACTION = "notify.discord_chat"
 
 
 def valid_action(action):
@@ -44,7 +45,8 @@ def compact_message(site, report):
 
 async def async_send_summary(hass, options, report):
     """Send only when enabled; delivery failures do not alter refresh status."""
-    if not options.get("discord_enabled", False):
+    mode = discord_mode(options)
+    if mode == "off" or (mode == "failures" and report["status"] == "ok"):
         return
     action = options.get("notify_action", DEFAULT_ACTION)
     channel = options.get("discord_channel_id", "")

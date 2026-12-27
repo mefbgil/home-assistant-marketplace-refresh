@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Marketplace Repository Refresh",
-        "description": "Register a local action that refreshes installed Marketplace repository metadata. This action never installs updates. No credentials are required. Add an automation to schedule it."
+        "description": "Automatically refresh installed Marketplace repository metadata daily at 5 AM local time. Never installs updates. No credentials required; scheduling and Discord reporting are configurable."
       }
     },
     "abort": {
@@ -13,10 +13,13 @@
   "options": {
     "step": {
       "init": {
-        "title": "Discord summary notifications",
-        "description": "Optionally post a compact summary after each completed refresh. Use an existing Discord notify action and channel ID. Leave disabled if your automation already sends Discord messages.",
+        "title": "Scheduling and Discord notifications",
+        "description": "Configure native daily scheduling and optional Discord summaries. Disable your old refresh automation before enabling native scheduling.",
         "data": {
-          "discord_enabled": "Enable Discord summaries",
+          "scheduled_enabled": "Enable daily scheduled refresh",
+          "refresh_time": "Daily refresh time (Home Assistant local time)",
+          "throttle_seconds": "Seconds between repository refreshes",
+          "discord_mode": "Discord reporting mode",
           "site_name": "Site name",
           "notify_action": "Discord notification action",
           "discord_channel_id": "Discord channel ID"
@@ -27,7 +30,18 @@
       "invalid_site": "Enter a site name of 1–80 characters.",
       "invalid_action": "Enter a notify-domain action, such as notify.discord_chat.",
       "missing_action": "This notification action is not registered in Home Assistant.",
-      "invalid_channel": "Enter a numeric Discord channel ID."
+      "invalid_channel": "Enter a numeric Discord channel ID.",
+      "invalid_time": "Enter a valid local time.",
+      "invalid_throttle": "Enter a whole number between 1 and 60."
+    }
+  },
+  "selector": {
+    "discord_mode": {
+      "options": {
+        "off": "Disabled",
+        "failures": "Failures only",
+        "all": "Every completed refresh"
+      }
     }
   }
 }

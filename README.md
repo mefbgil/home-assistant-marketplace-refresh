@@ -1,6 +1,6 @@
 # Marketplace Repository Refresh
 
-An experimental Home Assistant custom integration that exposes one local action for refreshing installed repository metadata in Home Assistant Marketplace (formerly HACS), with no update installation. Designed for Home Assistant Core 2026.12.3 and newer; later Core versions have not been tested.
+An experimental Home Assistant custom integration that provides native scheduling, a manual refresh button and a local action for refreshing installed repository metadata in Home Assistant Marketplace (formerly HACS), with no update installation. Designed for Home Assistant Core 2026.12.3 and newer; later Core versions have not been tested.
 
 ## Important disclaimer
 
@@ -12,12 +12,14 @@ Review the source before installing, back up your Home Assistant configuration, 
 
 - Finds all currently installed Marketplace repositories dynamically, including integrations, dashboard cards, themes and templates.
 - Uses the same force-refresh and persistence operations used by the Marketplace UI on Core 2026.12.3.
-- Runs sequentially, waiting three seconds between repository refreshes.
+- Runs sequentially, with a configurable 1–60-second delay (default three seconds).
+- Schedules a daily refresh inside Home Assistant at a configurable local time (default 5 AM). No automation, cron job or external scheduler required.
+- Provides a manual refresh button and diagnostic entities, with the last completed run restored after restart.
 - Stops early when GitHub reports a rate limit. Other individual failures are recorded and processing continues.
 - Reports failures in a Home Assistant persistent notification; a clean run clears the previous failure notice.
 - Exposes an action restricted to administrators and trusted Home Assistant automations.
 - Never calls the install, upgrade or uninstall operations.
-- Optionally sends a compact Discord summary after each completed refresh (disabled by default).
+- Optionally sends a compact Discord summary after every completed refresh or only on failures (disabled by default).
 - Requires no extra credentials, external service or cron job for refreshing; optional Discord delivery uses an existing Home Assistant notify action.
 
 This integration relies on internal Marketplace APIs. Those APIs can change without notice, and any future Home Assistant release may require changes to this integration. The normal Marketplace update checks continue to operate separately.
@@ -30,36 +32,47 @@ This integration relies on internal Marketplace APIs. Those APIs can change with
 3. Select **Integration** if prompted for the content type.
 4. Install **Marketplace Repository Refresh**.
 5. If prompted by Home Assistant, restart Core at a convenient time.
-6. Open **Settings > Devices & services > Add integration**, search for **Marketplace Repository Refresh**, and confirm. No tokens are required; Discord reporting can be configured afterward.
+6. Open **Settings > Devices & services > Add integration**, search for **Marketplace Repository Refresh**, and confirm. No tokens are required; scheduling and Discord reporting can be configured afterward.
 7. Verify that the following action appears in **Tools > Actions**: `milonet_marketplace_refresh.refresh`.
 
 Custom repositories must be public and may require a connected GitHub account in Marketplace. See the [Home Assistant Marketplace documentation](https://www.home-assistant.io/integrations/marketplace/) for details.
 
-## Schedule a daily refresh
+## Native daily scheduling (v0.3.0)
 
-Create an automation in the HA automation editor (Edit in YAML), using [automation.yaml](automation.yaml), or paste:
+Open **Settings > Devices & services > Marketplace Repository Refresh > Configure**.
 
-```yaml
-alias: Marketplace - Refresh Installed Repositories
-description: Refresh installed Marketplace repository metadata, without installing updates.
-triggers:
-  - trigger: time
-    at: "05:00:00"
-conditions: []
-actions:
-  - action: milonet_marketplace_refresh.refresh
-    response_variable: refresh_result
-mode: single
-max_exceeded: silent
-```
+| Option | Default |
+|---|---|
+| Enable daily scheduled refresh | On for new installations; off for upgrades from v0.1/v0.2 |
+| Daily refresh time | 05:00:00 in Home Assistant's configured timezone |
+| Seconds between repository refreshes | 3 (range 1–60) |
 
-This runs at 5:00 AM in Home Assistant's configured timezone. You can also execute it manually from the automation editor. Inspect the trace for the refresh response, including installed, refreshed, failed and skipped repositories. The optional response is also available to other scripts invoking the action.
+**Upgrading from v0.1 or v0.2:** The existing action and Discord options are preserved. Scheduling is intentionally off until you enable it. Disable your previous Marketplace refresh automation first, then enable native scheduling. If you used the automation's Discord action, configure integrated Discord delivery before deleting the old automation. No existing automation is altered or deleted automatically.
 
-## Optional Discord reporting (v0.2.0)
+The integration uses a native Home Assistant point-in-time timer and reschedules when the local time, timezone or schedule option changes. A nonexistent daylight-saving wall time is skipped; an ambiguous fall-back time fires at its first occurrence only. Missed runs while Home Assistant is offline are not replayed. An overlapping invocation is skipped rather than queued. Configuration changes apply to the next refresh; an active refresh uses its original throttle and notification settings.
+
+## Manual refresh and diagnostics
+
+Press **Marketplace Repository Refresh Refresh Now**, or call `milonet_marketplace_refresh.refresh` (existing administrator-restricted service, optional response). The button follows normal Home Assistant entity control permissions.
+
+| Entity | Value |
+|---|---|
+| Last Refresh | Completion timestamp of the last completed run |
+| Next Refresh | Next scheduled occurrence; unknown if disabled |
+| Installed Repositories | Installed count at last run |
+| Refreshed Repositories | Successfully refreshed count |
+| Failed Repositories | Failure count |
+| Skipped Repositories | Skipped count |
+| Refresh Status | never_run, running, ok or failed; Discord delivery status attribute when applicable |
+| Refresh In Progress | Binary sensor, on while a run is active |
+
+The last completed timestamp, counters and status are saved locally across restarts. Unknown values before the first completed run are intentional. The previous YAML examples remain available for users who prefer external scheduling; disable native scheduling to use them. All trigger paths share the same overlap guard.
+
+## Optional Discord reporting
 
 After installing or updating and restarting Home Assistant, open **Settings > Devices & services > Marketplace Repository Refresh > Configure**.
 
-- **Enable Discord summaries:** Off by default. Turn on to report both successful and failed completed refreshes.
+- **Discord reporting mode:** Disabled (default), Failures only, or Every completed refresh. Existing v0.2 enabled settings map to Every completed refresh.
 - **Site name:** A friendly label, defaulting to the Home Assistant location name.
 - **Discord notification action:** An existing, registered Discord notify action, e.g. `notify.discord_chat`.
 - **Discord channel ID:** The numeric ID of the destination channel (not a token or webhook URL).
@@ -76,15 +89,15 @@ Failed: example/repository
 
 A failed Discord delivery is logged and reported as `discord_notification: failed` in the action response; it does not change the repository refresh result. An overlapping invocation returns `already_running` without sending a duplicate summary. Home Assistant persistent notifications remain failure-only.
 
-**Avoid duplicate notifications when upgrading:** If you already have a Discord notify action in your refresh automation, remove it before enabling this integration option. The normal [automation.yaml](automation.yaml) is sufficient. Alternatively, leave the integration option disabled and use the standalone [automation_discord.yaml](automation_discord.yaml) example, editing its site name, notification action and channel ID.
+**Avoid duplicate notifications when upgrading:** If you already have a Discord notify action in your refresh automation, remove it before enabling this integration option. No automation is required in v0.3.0. If you prefer external automation, disable native scheduling and use [automation.yaml](automation.yaml), or disable integrated Discord reporting too and use [automation_discord.yaml](automation_discord.yaml).
 
 ## Uninstall
 
-Disable or delete the automation, remove this integration from Settings > Devices & services, then uninstall its repository from Marketplace. Restart Home Assistant if it requests one.
+Disable or delete any legacy automation, remove this integration from Settings > Devices & services, then uninstall its repository from Marketplace. Restart Home Assistant if it requests one.
 
 ## Validation and compatibility
 
-The initial local helper was syntax-checked and exercised with simulated repositories to validate success, failures, throttling, rate-limit handling and notification behavior. Actual Marketplace repository refresh commands were tested independently on Home Assistant Core 2026.12.3. The v0.1.0 packaged integration has since been exercised on two Core 2026.12.3 installations. The v0.2.0 configurable Discord delivery has been checked using simulated notification calls; its new options UI and end-to-end delivery have not yet been tested in a live Home Assistant instance.
+The initial local helper was syntax-checked and exercised with simulated repositories to validate success, failures, throttling, rate-limit handling and notification behavior. Actual Marketplace repository refresh commands were tested independently on Home Assistant Core 2026.12.3. The v0.1.0 packaged integration has since been exercised on two Core 2026.12.3 installations. The v0.3.0 scheduler, refresh coordinator, diagnostics, compatibility migration, and notification delivery are covered by simulated tests. The new UI, native timer and full end-to-end execution have not yet been tested against a running Home Assistant instance. Run the offline tests with `python3 -m unittest discover -s tests -v` from the repository root.
 
 Implementation references:
 - [Core 2026.12.3 Marketplace repository refresh handler](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/components/marketplace/websocket/repository.py)

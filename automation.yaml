@@ -1,3 +1,4 @@
+# Legacy optional example: disable native scheduling before use (v0.3.0+).
 alias: Marketplace - Refresh Installed Repositories
 description: >
   Refresh every installed Marketplace repository directly through Core's
